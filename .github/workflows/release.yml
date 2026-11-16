@@ -1,0 +1,53 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify:package
+      - run: npm run release:package
+      - name: Publish npm with provenance
+        shell: bash
+        run: |
+          tag=latest
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then tag=next; fi
+          version=$(node -p "require('./package.json').version")
+          published=$(npm view "@rsrsai/omp@$version" dist.integrity 2>/dev/null || true)
+          if [[ -n "$published" ]]; then
+            expected=$(node -e "const fs=require('node:fs'),crypto=require('node:crypto');console.log('sha512-'+crypto.createHash('sha512').update(fs.readFileSync(process.argv[1])).digest('base64'))" ./*.tgz)
+            [[ "$published" == "$expected" ]] || { echo 'Published package differs from this release'; exit 1; }
+            echo "Identical @rsrsai/omp@$version is already published"
+          else
+            npm publish ./*.tgz --access public --provenance --tag "$tag"
+          fi
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" ./*.tgz SHA256SUMS --verify-tag --generate-notes "${args[@]}"

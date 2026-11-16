@@ -1,0 +1,46 @@
+{
+  "name": "@rsrsai/omp",
+  "version": "0.1.0",
+  "description": "Native Respire memory plugin for omp coding agent",
+  "type": "module",
+  "license": "MIT",
+  "author": "risense-ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/risense-ai/respire-omp.git"
+  },
+  "homepage": "https://github.com/risense-ai/respire-omp#readme",
+  "keywords": [
+    "omp-plugin",
+    "respire",
+    "memory"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "omp": {
+    "extensions": [
+      "./lib/index.js"
+    ]
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check lib/index.js && node --check lib/memory.js && node --check lib/rsrs.js && node --check lib/wrap-up.js",
+    "behavior": "node scripts/behavior-check.js && node scripts/wrap-up-check.js",
+    "verify:package": "bun scripts/check-package.js",
+    "release:package": "node scripts/release.js"
+  },
+  "devDependencies": {
+    "@oh-my-pi/pi-coding-agent": "18.20.3",
+    "bun": "^1.4.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

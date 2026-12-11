@@ -1,8 +1,7 @@
-// Resolve hook: when lib/index.js imports ./rsrs.js, hand it the behavior stub instead.
-// Only used by scripts/behavior-check.js; check-package.js loads via jiti and is unaffected.
+// Exercise the real HTTP client against an isolated loopback Runtime and synthetic model.
 export function resolve(specifier, context, nextResolve) {
-  if (specifier === './rsrs.js' && context.parentURL?.endsWith('/lib/index.js')) {
-    return { shortCircuit: true, url: new URL('../scripts/behavior-rsrs-stub.mjs', context.parentURL).href }
+  if (context.parentURL?.endsWith('/lib/index.js') && ['./runtime.js', '@oh-my-pi/pi-ai'].includes(specifier)) {
+    return { shortCircuit: true, url: new URL('../scripts/behavior-runtime-fixture.mjs', context.parentURL).href }
   }
   return nextResolve(specifier, context)
 }

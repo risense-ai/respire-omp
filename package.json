@@ -24,13 +24,17 @@
     ]
   },
   "files": [
-    "lib",
+    "lib/index.js",
+    "lib/memory.js",
+    "lib/runtime.js",
+    "lib/respire-runtime-client.mjs",
+    "lib/wrap-up.js",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check lib/memory.js && node --check lib/rsrs.js && node --check lib/wrap-up.js",
+    "check": "node --check lib/index.js && node --check lib/memory.js && node --check lib/runtime.js && node --check lib/respire-runtime-client.mjs && node --check lib/wrap-up.js",
     "behavior": "node scripts/behavior-check.js && node scripts/wrap-up-check.js",
     "verify:package": "bun scripts/check-package.js",
     "release:package": "node scripts/release.js"

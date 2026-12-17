@@ -270,5 +270,16 @@ try {
     await h.emit('agent_end', done(text)); await h.emit('session_shutdown')
     assert.equal(completions.length, 0); assert.equal(writes().length, 0); tests++
   }
+  {
+    const h = harness(); resetCalls()
+    control.impl = c => c.method === 'DELETE' ? { status: 204 } : undefined
+    const client = new Runtime()
+    await client.request('DELETE', `/v1/memories/${id}`)
+    const delCall = calls.find(c => c.method === 'DELETE' && c.path === `/v1/memories/${id}`)
+    assert.ok(delCall, 'DELETE request should be sent')
+    assert.equal(delCall.body, undefined)
+    assert.ok(calls.some(c => c.path === '/v1/health'), 'DELETE should verify Runtime health scope')
+    await h.emit('session_shutdown'); tests++
+  }
   console.log(`OMP behavior: ${tests} scenarios passed (Runtime HTTP, direct tools, guards, agent_end and auth)`)
 } finally { await close() }

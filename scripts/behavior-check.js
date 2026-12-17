@@ -281,5 +281,43 @@ try {
     assert.ok(calls.some(c => c.path === '/v1/health'), 'DELETE should verify Runtime health scope')
     await h.emit('session_shutdown'); tests++
   }
+  {
+    const reqId = '66666666-6666-4666-8666-666666666666'
+    const h = harness(); resetCalls()
+    control.impl = c => {
+      if (c.path === '/v1/memories/recall') return { body: { request_id: reqId, hits: [{ memory: { id, title: 'OMP hit' }, score: 0.9 }] } }
+      if (c.path.startsWith('/v1/diary/search')) return { body: { fragments: [] } }
+      if (c.path.startsWith('/v1/diary/fragment')) return { body: { fragment: { id: 'f1' } } }
+      if (c.path.startsWith('/v1/diary')) return { body: { date: '2026-12-18', entries: [] } }
+      if (c.path === '/v1/query-log/mark') return { body: { ok: true } }
+      if (c.path === '/v1/memories' && c.method === 'POST' && !c.body.exact_revision) {
+        return { status: 422, body: { code: 'candidate_review_required', detail: 'review candidates' } }
+      }
+      if (c.path === `/v1/memories/${id}` && c.method === 'PATCH') return { body: { id, content: 'updated', revision: 'rev-2' } }
+      if (c.path === '/v1/memories' && c.method === 'POST' && c.body.exact_revision === 'rev-1') {
+        return { status: 201, body: { id, content: 'created', parent_id: storedId } }
+      }
+      return undefined
+    }
+    await h.emit('session_start')
+    await h.emit('input', { source: 'interactive', text: 'check diary and recall' })
+    const readTool = h.tools.get('respire_memory')
+    const writeRemember = h.tools.get('respire_memory_remember')
+    const writeUpdate = h.tools.get('respire_memory_update')
+    await readTool.execute('1', { command: 'diary', date: '2026-12-18' })
+    await readTool.execute('2', { command: 'diary-search', query: 'omp' })
+    await readTool.execute('3', { command: 'diary-fragment', source_id: 's1', fragment_id: 'f1' })
+    await readTool.execute('4', { command: 'query-log-mark', request_id: 'last', ids: [id.slice(0, 8)], good: true })
+    const markCall = calls.find(c => c.path === '/v1/query-log/mark')
+    assert.equal(markCall.body.request_id, reqId)
+    assert.deepEqual(markCall.body.ids, [id])
+    assert.equal(markCall.body.source, 'model')
+    await assert.rejects(writeRemember.execute('5', { content: 'fact', importance: 'trivial' }), e => e.code === 'candidate_review_required' && e.status === 422)
+    await writeRemember.execute('6', { content: 'fact', importance: 'trivial', exact_revision: 'rev-1' })
+    await writeUpdate.execute('7', { id, content: 'updated', expected_revision: 'rev-1' })
+    const patchCall = calls.find(c => c.path === `/v1/memories/${id}` && c.method === 'PATCH')
+    assert.equal(patchCall.body.expected_revision, 'rev-1')
+    await h.emit('session_shutdown'); tests++
+  }
   console.log(`OMP behavior: ${tests} scenarios passed (Runtime HTTP, direct tools, guards, agent_end and auth)`)
 } finally { await close() }

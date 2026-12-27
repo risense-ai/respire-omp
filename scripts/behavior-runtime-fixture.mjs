@@ -33,6 +33,7 @@ const server = createServer(async (req, res) => {
     }
     res.writeHead(override?.status ?? 200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(body))
+    call.completed = true
   } catch (error) {
     res.writeHead(500, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ error: error.message }))

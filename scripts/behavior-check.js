@@ -186,11 +186,11 @@ try {
     await h.emit('agent_end', done(text))
     // Wait on the same request task through the host's switch lifecycle, without cancelling it.
     const deadline = Date.now() + 5000
-    while (responses.length || !calls.some(c => c.path === `/v1/memories/${storedId}`)) {
+    while (responses.length || !calls.some(c => c.method === 'GET' && c.path === `/v1/memories/${storedId}` && c.completed)) {
       assert.ok(Date.now() < deadline, 'agent_end did not complete extraction, write and readback')
       await new Promise(resolve => setImmediate(resolve))
     }
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise(resolve => setTimeout(resolve, 25))
     await h.emit('agent_end', done(text)); await h.emit('session_before_switch'); await h.emit('session_shutdown')
     assert.equal(writes().length, 1); assert.equal(h.authCalls(), expectedCompletions); assert.equal(h.notices.length, 0)
     for (const candidate of candidateIds) assert.ok(calls.some(c => c.path === `/v1/memories/${candidate}`))

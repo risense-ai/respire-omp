@@ -44,7 +44,7 @@ Prefix a message with `/nomem` or `#nomem` to skip automatic memory processing f
 - Shell commands mentioning `/v1/memories`, and HTTP mutations whose destination cannot be verified, are denied. Use the direct tools for memory reads too. This conservatively includes other HTTP writes; the guard is not a general shell sandbox and cannot inspect arbitrary scripts, aliases or encoded commands.
 - Only fixed, sanitized failure/pending notices reach the UI; worker prose and transcript content do not.
 
-The background worker uses the current model through `@oh-my-pi/pi-ai`, which is provided by the host package. It may extract one supported fact, perform up to 11 bounded memory calls, and attempt at most one deduplicated write within 30 seconds. It does not start a visible continuation or save whole conversations.
+The background worker uses the current model through `@oh-my-pi/pi-ai`, which is provided by the host package. It supports two tracks: a concise process diary stored as `trivial`, followed by one supported reusable fact stored as `important`. Existing topics evolve in place through `update`; new important facts use `remember` with a verified parent and candidate review. Each write is read back, with up to 18 bounded memory calls within 45 seconds. It does not start a visible continuation or save whole conversations.
 
 ## Update, remove, troubleshoot
 
